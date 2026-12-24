@@ -1,5 +1,14 @@
-Coral Meter OCR versie 2
+CORAL METER PWA
 
-Upload alle vijf bestanden naar de hoofdmap van de GitHub repository en kies Commit changes. Dit pakket behoudt dezelfde lokale opslag sleutel voor bestaande kalibraties.
+Dit pakket bevat een installeerbare webapp.
 
-De OCR gebruikt Tesseract.js met expliciet ingestelde worker, core en Engelse taalbestanden. Internet is nodig voor de eerste download van deze onderdelen.
+BELANGRIJK
+Een PWA kan alleen als app-tegel worden geïnstalleerd vanaf een HTTPS-webadres (of localhost).
+Een lokaal content://- of file://-bestand is daarvoor niet voldoende.
+
+Publiceer de inhoud van deze map op een HTTPS-hostingdienst. Open daarna de HTTPS-link in Chrome op de Samsung.
+Kies Chrome-menu > App installeren of Toevoegen aan startscherm.
+
+GEGEVENS
+De app bewaart kalibraties lokaal in de browser. Maak in de huidige app eerst een JSON-back-up via
+'Back-upbestand (JSON)'. Na openen van de gehoste versie kun je die terugzetten via 'Back-up terugzetten'.
