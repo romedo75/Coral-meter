@@ -37,6 +37,9 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 24px;color:var(--muted);font
 <section class="card">
  <span class="tag">1. Artikel kiezen</span>
  <h2>Welk artikel ligt er voor je?</h2>
+ <label for="articleSearch">Zoek op artikelnaam of artikelnummer</label>
+ <input id="articleSearch" type="search" placeholder="Bijv. 643119 of Coral Brush 5727" autocomplete="off">
+ <p class="hint" id="searchCount">Typ een artikelnummer of naam om de lijst te filteren.</p>
  <label for="article">Gekalibreerd artikel</label>
  <select id="article"></select>
  <div id="articleInfo" class="status"></div>
@@ -121,9 +124,12 @@ function load(){
 function persist(write=true){if(write)localStorage.setItem(KEY,JSON.stringify(articles));}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function render(){
- const sel=$('article'),old=sel.value;
- sel.innerHTML=articles.length?articles.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}${a.articleNo?' | '+esc(a.articleNo):''}</option>`).join(''):'<option value="">Nog geen artikelen gekalibreerd</option>';
- if(articles.some(a=>a.id===old))sel.value=old;
+ const sel=$('article'),old=sel.value,query=($('articleSearch')?.value||'').trim().toLocaleLowerCase('nl');
+ const shown=articles.filter(a=>!query||[a.name,a.articleNo,a.id].some(v=>String(v||'').toLocaleLowerCase('nl').includes(query)));
+ sel.innerHTML=shown.length?shown.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}${a.articleNo?' | '+esc(a.articleNo):''}</option>`).join(''):'<option value="">Geen overeenkomend artikel gevonden</option>';
+ if(shown.some(a=>a.id===old))sel.value=old;
+ else if(shown.length)sel.value=shown[0].id;
+ $('searchCount').textContent=query?`${shown.length} van ${articles.length} artikelen gevonden.`:`${articles.length} opgeslagen artikelen. Typ een artikelnummer of naam om te zoeken.`;
  updateInfo();
  if(!articles.length){$('articleList').innerHTML='<p class="hint">Nog geen artikelen. Voeg eerst een artikel met een hengelmeting toe.</p>';$('calculate').disabled=true;}
  else {$('calculate').disabled=false; $('articleList').innerHTML='<div style="overflow-x:auto"><table><tr><th>Artikel</th><th>Lengte referentie</th><th>Ø rol</th><th>Ø koker</th><th>Dikte</th><th></th></tr>'+articles.map(a=>`<tr><td><strong>${esc(a.name)}</strong><br>${esc(a.articleNo||'')}</td><td>${a.length.toFixed(2).replace('.',',')} m</td><td>${a.D} cm</td><td>${a.core} cm</td><td>${a.thickness.toFixed(2).replace('.',',')} mm</td><td><button class="light" style="width:auto;padding:7px;font-size:12px;margin:0" onclick="removeArticle('${esc(a.id)}')">Wis</button></td></tr>`).join('')+'</table></div>';}
@@ -133,6 +139,7 @@ function updateInfo(){
  $('articleInfo').innerHTML=a?`Geselecteerd: <strong>${esc(a.name)}</strong><br>Artikelnummer: ${esc(a.articleNo||'niet ingevuld')}<br>Eigen effectieve windingdikte: <strong>${a.thickness.toFixed(2).replace('.',',')} mm</strong><br>Kalibratie gebaseerd op ${a.length.toFixed(2).replace('.',',')} meter.`:'Er is nog geen artikel gekalibreerd. Voeg eerst een artikel toe.';
 }
 $('article').addEventListener('change',()=>{updateInfo();$('result').textContent='Vul de diameters in van een rol van dit artikel.';});
+$('articleSearch').addEventListener('input',()=>{render();$('result').textContent='';});
 $('newArticleBtn').onclick=()=>{$('calCard').classList.remove('hidden');$('newName').focus();};
 $('cancelCal').onclick=()=>{$('calCard').classList.add('hidden');};
 $('saveArticle').onclick=()=>{
