@@ -1,11 +1,9 @@
 {
-  "name":"Coral Meter",
-  "short_name":"Coral Meter",
-  "description":"Resterende meters berekenen per artikelnummer",
-  "start_url":"./index.html",
-  "scope":"./",
-  "display":"standalone",
-  "background_color":"#f1f4f7",
-  "theme_color":"#123f68",
-  "icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]
+  "name": "Coral Meter",
+  "short_name": "Coral Meter",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f1f4f7",
+  "theme_color": "#123f68",
+  "icons": [{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }

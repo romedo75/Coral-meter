@@ -188,14 +188,14 @@ async function loadTesseract(){
    await new Promise((resolve,reject)=>{
     const script=document.createElement('script');
     script.src=src; script.async=true;
-    script.onload=resolve; script.onerror=()=>reject(new Error('OCR bibliotheek niet bereikbaar'));
+    script.onload=resolve;
+    script.onerror=()=>reject(new Error('OCR bibliotheek niet bereikbaar'));
     document.head.appendChild(script);
-    setTimeout(()=>reject(new Error('Laden duurt te lang')),15000);
    });
    if(window.Tesseract)return window.Tesseract;
   }catch(e){}
  }
- throw new Error('De OCR bibliotheek kon niet worden geladen. Controleer je internetverbinding en probeer opnieuw.');
+ throw new Error('De OCR bibliotheek kon niet worden geladen.');
 }
 $('readLabel').onclick=async()=>{
  const file=$('labelPhoto').files[0];
@@ -204,8 +204,15 @@ $('readLabel').onclick=async()=>{
  $('ocrStatus').textContent='Tekstherkenning wordt geladen. Dit kan de eerste keer even duren...';
  try{
   const OCR=await loadTesseract();
-  $('ocrStatus').textContent='Etiket wordt gelezen. Dit kan even duren...';
-  const {data}=await OCR.recognize(file,'eng',{logger:m=>{if(m.status==='recognizing text')$('ocrStatus').textContent='Etiket wordt gelezen: '+Math.round((m.progress||0)*100)+'%';}});
+  $('ocrStatus').textContent='OCR onderdelen worden geladen. Eerste keer kan dit even duren...';
+  const worker=await OCR.createWorker('eng', 1, {
+   workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js',
+   corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0/tesseract-core-simd.wasm.js',
+   langPath:'https://tessdata.projectnaptha.com/4.0.0',
+   logger:m=>{if(m.status==='recognizing text')$('ocrStatus').textContent='Etiket wordt gelezen: '+Math.round((m.progress||0)*100)+'%';}
+  });
+  const {data}=await worker.recognize(file);
+  await worker.terminate();
   const text=data.text||'';
   $('ocrText').value=text;
   const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);

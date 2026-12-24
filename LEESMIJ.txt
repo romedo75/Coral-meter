@@ -1,6 +1,5 @@
-Coral Meter met galerijkeuze en verbeterde OCR-lader
+Coral Meter OCR versie 2
 
-Upload alle vijf bestanden naar de hoofdmap van de GitHub repository en kies Commit changes.
+Upload alle vijf bestanden naar de hoofdmap van de GitHub repository en kies Commit changes. Dit pakket behoudt dezelfde lokale opslag sleutel voor bestaande kalibraties.
 
-De OCR bibliotheek wordt bij het indrukken van Lees gedrukt etiket geladen via jsDelivr, met unpkg als reserve. Hiervoor is internet nodig.
-De app bewaart kalibraties lokaal in de browser. Verwijder geen sitegegevens.
+De OCR gebruikt Tesseract.js met expliciet ingestelde worker, core en Engelse taalbestanden. Internet is nodig voor de eerste download van deze onderdelen.
