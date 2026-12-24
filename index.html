@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123f68">
 <title>Coral Meter</title>
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#123f68">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
 :root{--blue:#145d99;--navy:#123f68;--bg:#f1f4f7;--ink:#17212b;--muted:#66727d;--line:#d8e0e7;--red:#a83232;--green:#16734b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
@@ -40,6 +37,8 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 24px;color:var(--muted);font
 <section class="card">
  <span class="tag">1. Artikel kiezen</span>
  <h2>Welk artikel ligt er voor je?</h2>
+ <label for="articleSearch">Zoek artikel op naam of artikelnummer</label>
+ <input id="articleSearch" type="search" placeholder="Bijv. 643109 of Coral Brush">
  <label for="article">Gekalibreerd artikel</label>
  <select id="article"></select>
  <div id="articleInfo" class="status"></div>
@@ -50,6 +49,13 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 24px;color:var(--muted);font
 <section class="card hidden" id="calCard">
  <span class="tag">Nieuwe artikelkalibratie</span>
  <h2>Meet één referentierol met de hengel</h2>
+ <label for="labelPhoto">Foto van het etiket</label>
+ <input id="labelPhoto" type="file" accept="image/*" capture="environment">
+ <img id="labelPreview" class="hidden" alt="Voorbeeld etiket" style="display:none;max-width:100%;max-height:260px;object-fit:contain;border-radius:10px;margin-top:8px">
+ <button type="button" class="light" id="readLabel">Lees gedrukt etiket</button>
+ <div id="ocrStatus" class="hint">Maak een duidelijke foto. Controleer alle herkende gegevens voordat je opslaat.</div>
+ <label for="ocrText">Herkende tekst (controleer deze)</label>
+ <textarea id="ocrText" rows="4" placeholder="De tekst van het etiket verschijnt hier na herkenning." style="width:100%;border:1px solid #bfcbd5;border-radius:9px;padding:10px;font:14px Arial"></textarea>
  <label for="newName">Artikelnaam en artikelnummer</label>
  <input id="newName" placeholder="Bijv. Coral Brush 5727 | 643119">
  <div class="grid">
@@ -90,6 +96,7 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 24px;color:var(--muted);font
 <div class="status warn"><strong>Let op:</strong> de berekening is een schatting op basis van de kalibratie van exact hetzelfde artikel. Controleer nieuwe artikelsoorten eerst met de hengel. Fotoherkenning van diameters is nog niet automatisch beschikbaar.</div>
 </main>
 <footer>Coral Meter rekent met de annulaire doorsnede van de opgerolde rol. De werkelijke uitkomst kan afwijken door indrukking, lucht tussen de windingen, spanning en variatie in het materiaal.</footer>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
 const KEY='coral_meter_articles_v1';
 const seed=[
@@ -115,19 +122,22 @@ function load(){
 }
 function persist(write=true){if(write)localStorage.setItem(KEY,JSON.stringify(articles));}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function cleanArticleName(a){let n=String(a.name||'').trim(),no=String(a.articleNo||'').trim();if(no){const re=new RegExp('(?:\\s*[|]?\\s*'+no.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')+$');n=n.replace(re,'').trim();}return n||String(a.name||'').trim();}
 function render(){
- const sel=$('article'),old=sel.value;
- sel.innerHTML=articles.length?articles.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}${a.articleNo?' | '+esc(a.articleNo):''}</option>`).join(''):'<option value="">Nog geen artikelen gekalibreerd</option>';
- if(articles.some(a=>a.id===old))sel.value=old;
+ const sel=$('article'),old=sel.value,query=($('articleSearch')?.value||'').trim().toLocaleLowerCase('nl-NL');
+ const filtered=articles.filter(a=>!query||(`${a.name} ${a.articleNo||''}`).toLocaleLowerCase('nl-NL').includes(query));
+ sel.innerHTML=filtered.length?filtered.map(a=>`<option value="${esc(a.id)}">${esc(cleanArticleName(a))}${a.articleNo?' | '+esc(a.articleNo):''}</option>`).join(''):'<option value="">Geen overeenkomend artikel</option>';
+ if(filtered.some(a=>a.id===old))sel.value=old;
  updateInfo();
  if(!articles.length){$('articleList').innerHTML='<p class="hint">Nog geen artikelen. Voeg eerst een artikel met een hengelmeting toe.</p>';$('calculate').disabled=true;}
- else {$('calculate').disabled=false; $('articleList').innerHTML='<div style="overflow-x:auto"><table><tr><th>Artikel</th><th>Lengte referentie</th><th>Ø rol</th><th>Ø koker</th><th>Dikte</th><th></th></tr>'+articles.map(a=>`<tr><td><strong>${esc(a.name)}</strong><br>${esc(a.articleNo||'')}</td><td>${a.length.toFixed(2).replace('.',',')} m</td><td>${a.D} cm</td><td>${a.core} cm</td><td>${a.thickness.toFixed(2).replace('.',',')} mm</td><td><button class="light" style="width:auto;padding:7px;font-size:12px;margin:0" onclick="removeArticle('${esc(a.id)}')">Wis</button></td></tr>`).join('')+'</table></div>';}
+ else {$('calculate').disabled=!filtered.length; $('articleList').innerHTML=filtered.length?`<p class="hint">${filtered.length} van ${articles.length} artikelen gevonden.</p><div style="overflow-x:auto"><table><tr><th>Artikel</th><th>Lengte referentie</th><th>Ø rol</th><th>Ø koker</th><th>Dikte</th><th></th></tr>`+filtered.map(a=>`<tr><td><strong>${esc(cleanArticleName(a))}</strong><br>${esc(a.articleNo||'')}</td><td>${a.length.toFixed(2).replace('.',',')} m</td><td>${a.D} cm</td><td>${a.core} cm</td><td>${a.thickness.toFixed(2).replace('.',',')} mm</td><td><button class="light" style="width:auto;padding:7px;font-size:12px;margin:0" onclick="removeArticle('${esc(a.id)}')">Wis</button></td></tr>`).join('')+'</table></div>':'<p class="hint">Geen artikelen gevonden. Probeer een andere zoekterm.</p>'; }
 }
 function updateInfo(){
  const a=articles.find(x=>x.id===$('article').value);
- $('articleInfo').innerHTML=a?`Geselecteerd: <strong>${esc(a.name)}</strong><br>Artikelnummer: ${esc(a.articleNo||'niet ingevuld')}<br>Eigen effectieve windingdikte: <strong>${a.thickness.toFixed(2).replace('.',',')} mm</strong><br>Kalibratie gebaseerd op ${a.length.toFixed(2).replace('.',',')} meter.`:'Er is nog geen artikel gekalibreerd. Voeg eerst een artikel toe.';
+ $('articleInfo').innerHTML=a?`Geselecteerd: <strong>${esc(cleanArticleName(a))}</strong><br>Artikelnummer: ${esc(a.articleNo||'niet ingevuld')}<br>Eigen effectieve windingdikte: <strong>${a.thickness.toFixed(2).replace('.',',')} mm</strong><br>Kalibratie gebaseerd op ${a.length.toFixed(2).replace('.',',')} meter.`:'Er is nog geen artikel gekalibreerd. Voeg eerst een artikel toe.';
 }
 $('article').addEventListener('change',()=>{updateInfo();$('result').textContent='Vul de diameters in van een rol van dit artikel.';});
+$('articleSearch').addEventListener('input',()=>{render();});
 $('newArticleBtn').onclick=()=>{$('calCard').classList.remove('hidden');$('newName').focus();};
 $('cancelCal').onclick=()=>{$('calCard').classList.add('hidden');};
 $('saveArticle').onclick=()=>{
@@ -161,11 +171,39 @@ $('importFile').onchange=async e=>{
  if(confirm('Back-up importeren? De huidige artikelen worden vervangen.')){articles=data;persist();render();$('result').textContent='Back-up teruggezet.';}
  }catch(err){alert('Dit back-upbestand is ongeldig.');}e.target.value='';
 };
+
+let labelImageUrl = null;
+$('labelPhoto').addEventListener('change', () => {
+ const file=$('labelPhoto').files[0];
+ if(!file)return;
+ if(labelImageUrl)URL.revokeObjectURL(labelImageUrl);
+ labelImageUrl=URL.createObjectURL(file);
+ $('labelPreview').src=labelImageUrl;
+ $('labelPreview').style.display='block';
+ $('labelPreview').classList.remove('hidden');
+ $('ocrStatus').textContent='Foto geladen. Druk op “Lees gedrukt etiket”.';
+});
+$('readLabel').onclick=async()=>{
+ const file=$('labelPhoto').files[0];
+ if(!file){alert('Maak eerst een foto of kies een foto van het etiket.');return;}
+ if(!window.Tesseract){$('ocrStatus').textContent='De tekstherkenning kon niet laden. Controleer je internetverbinding.';return;}
+ $('readLabel').disabled=true;
+ $('ocrStatus').textContent='Etiket wordt gelezen. Dit kan even duren...';
+ try{
+  const {data}=await Tesseract.recognize(file,'eng');
+  const text=data.text||'';
+  $('ocrText').value=text;
+  const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const articleNo=(text.match(/\b\d{6}\b/)||[])[0]||'';
+  const product=lines.find(x=>/BF|CORAL|BRUSH|NORWICH|DUO/i.test(x)&&x.length>5)||'';
+  const dimensions=(text.match(/\b\d+(?:[.,]\d+)?\s*[xX×]\s*\d+(?:[.,]\d+)?\s*[xX×]\s*\d+(?:[.,]\d+)?\b/)||[])[0]||'';
+  if(articleNo && product && !$('newName').value)$('newName').value=product+' | '+articleNo;
+  else if(articleNo && !$('newName').value)$('newName').value=articleNo;
+  $('ocrStatus').textContent='Tekst herkend. Controleer de artikelnaam en het artikelnummer. Vul de blauwe hengelmeting en diameters zelf in en controleer alles vóór opslaan.';
+ }catch(e){$('ocrStatus').textContent='Herkennen is niet gelukt. Maak een scherpere foto en probeer opnieuw.';}
+ finally{$('readLabel').disabled=false;}
+};
+
 load();
-</script>
-<script>
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-}
 </script>
 </body></html>
