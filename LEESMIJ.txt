@@ -1,14 +1,6 @@
-CORAL METER PWA
+Coral Meter met galerijkeuze en verbeterde OCR-lader
 
-Dit pakket bevat een installeerbare webapp.
+Upload alle vijf bestanden naar de hoofdmap van de GitHub repository en kies Commit changes.
 
-BELANGRIJK
-Een PWA kan alleen als app-tegel worden geïnstalleerd vanaf een HTTPS-webadres (of localhost).
-Een lokaal content://- of file://-bestand is daarvoor niet voldoende.
-
-Publiceer de inhoud van deze map op een HTTPS-hostingdienst. Open daarna de HTTPS-link in Chrome op de Samsung.
-Kies Chrome-menu > App installeren of Toevoegen aan startscherm.
-
-GEGEVENS
-De app bewaart kalibraties lokaal in de browser. Maak in de huidige app eerst een JSON-back-up via
-'Back-upbestand (JSON)'. Na openen van de gehoste versie kun je die terugzetten via 'Back-up terugzetten'.
+De OCR bibliotheek wordt bij het indrukken van Lees gedrukt etiket geladen via jsDelivr, met unpkg als reserve. Hiervoor is internet nodig.
+De app bewaart kalibraties lokaal in de browser. Verwijder geen sitegegevens.

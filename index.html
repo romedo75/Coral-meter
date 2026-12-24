@@ -177,14 +177,35 @@ $('labelPhoto').addEventListener('change', () => {
  $('labelPreview').classList.remove('hidden');
  $('ocrStatus').textContent='Foto geladen. Druk op “Lees gedrukt etiket”.';
 });
+async function loadTesseract(){
+ if(window.Tesseract)return window.Tesseract;
+ const sources=[
+  'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',
+  'https://unpkg.com/tesseract.js@5/dist/tesseract.min.js'
+ ];
+ for(const src of sources){
+  try{
+   await new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src=src; script.async=true;
+    script.onload=resolve; script.onerror=()=>reject(new Error('OCR bibliotheek niet bereikbaar'));
+    document.head.appendChild(script);
+    setTimeout(()=>reject(new Error('Laden duurt te lang')),15000);
+   });
+   if(window.Tesseract)return window.Tesseract;
+  }catch(e){}
+ }
+ throw new Error('De OCR bibliotheek kon niet worden geladen. Controleer je internetverbinding en probeer opnieuw.');
+}
 $('readLabel').onclick=async()=>{
  const file=$('labelPhoto').files[0];
  if(!file){alert('Maak eerst een foto of kies een foto van het etiket.');return;}
- if(!window.Tesseract){$('ocrStatus').textContent='De tekstherkenning kon niet laden. Controleer je internetverbinding.';return;}
  $('readLabel').disabled=true;
- $('ocrStatus').textContent='Etiket wordt gelezen. Dit kan even duren...';
+ $('ocrStatus').textContent='Tekstherkenning wordt geladen. Dit kan de eerste keer even duren...';
  try{
-  const {data}=await Tesseract.recognize(file,'eng');
+  const OCR=await loadTesseract();
+  $('ocrStatus').textContent='Etiket wordt gelezen. Dit kan even duren...';
+  const {data}=await OCR.recognize(file,'eng',{logger:m=>{if(m.status==='recognizing text')$('ocrStatus').textContent='Etiket wordt gelezen: '+Math.round((m.progress||0)*100)+'%';}});
   const text=data.text||'';
   $('ocrText').value=text;
   const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
@@ -194,7 +215,7 @@ $('readLabel').onclick=async()=>{
   if(articleNo && product && !$('newName').value)$('newName').value=product+' | '+articleNo;
   else if(articleNo && !$('newName').value)$('newName').value=articleNo;
   $('ocrStatus').textContent='Tekst herkend. Controleer de artikelnaam en het artikelnummer. Vul de blauwe hengelmeting en diameters zelf in en controleer alles vóór opslaan.';
- }catch(e){$('ocrStatus').textContent='Herkennen is niet gelukt. Maak een scherpere foto en probeer opnieuw.';}
+ }catch(e){$('ocrStatus').textContent=e.message||'Herkennen is niet gelukt. Maak een scherpere foto en probeer opnieuw.';}
  finally{$('readLabel').disabled=false;}
 };
 
