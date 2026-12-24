@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123f68">
+<title>Coral Meter</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#123f68">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--blue:#145d99;--navy:#123f68;--bg:#f1f4f7;--ink:#17212b;--muted:#66727d;--line:#d8e0e7;--red:#a83232;--green:#16734b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+header{background:var(--navy);color:#fff;padding:22px 18px 20px}
+header h1{font-size:27px;margin:0 0 5px}header p{margin:0;color:#d9e7f2;font-size:14px;line-height:1.4}
+main{max-width:760px;margin:auto;padding:14px}
+.card{background:#fff;border-radius:15px;padding:17px;margin:0 0 14px;box-shadow:0 2px 9px #132b4010}
+h2{font-size:19px;margin:0 0 12px}.hint{font-size:13px;color:var(--muted);line-height:1.45;margin:7px 0}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
+input,select{width:100%;min-height:47px;border:1px solid #bfcbd5;border-radius:9px;padding:10px 12px;font-size:16px;background:#fff;color:var(--ink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:0;border-radius:9px;background:var(--blue);color:#fff;font-size:16px;font-weight:700;padding:14px 12px;width:100%;margin-top:12px;min-height:48px}
+button.secondary{background:#596775}button.danger{background:var(--red)}button.light{background:#e8f0f7;color:var(--navy)}
+button:disabled{opacity:.45}
+.result{font-size:36px;font-weight:800;margin:10px 0;color:var(--navy)}
+.status{padding:11px 12px;border-radius:9px;background:#eef5fb;color:var(--navy);font-size:14px;line-height:1.45;margin-top:12px}
+.status.warn{background:#fff3dc;color:#704b00}.status.good{background:#eaf6ef;color:#145d3b}
+.small{font-size:12px;color:var(--muted);line-height:1.45}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px 5px;border-bottom:1px solid var(--line);vertical-align:top}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{width:auto;flex:1;min-width:120px}
+.tag{display:inline-block;background:#e8f0f7;color:var(--navy);font-weight:700;font-size:12px;padding:5px 8px;border-radius:20px;margin-bottom:8px}
+.hidden{display:none!important}
+footer{max-width:760px;margin:0 auto;padding:0 16px 24px;color:var(--muted);font-size:12px;line-height:1.5}
+@media(max-width:440px){main{padding:10px}.card{padding:14px}.grid{gap:8px}table{font-size:12px}}
+</style>
+</head>
+<body>
+<header><h1>Coral Meter</h1><p>Resterende meters berekenen per artikelnummer</p></header>
+<main>
+<section class="card">
+ <span class="tag">1. Artikel kiezen</span>
+ <h2>Welk artikel ligt er voor je?</h2>
+ <label for="article">Gekalibreerd artikel</label>
+ <select id="article"></select>
+ <div id="articleInfo" class="status"></div>
+ <p class="hint">Een artikel gebruikt uitsluitend zijn eigen kalibratie. Een ander artikelnummer kan deze gegevens niet gebruiken.</p>
+ <button class="light" id="newArticleBtn">Nieuw artikel kalibreren</button>
+</section>
+
+<section class="card hidden" id="calCard">
+ <span class="tag">Nieuwe artikelkalibratie</span>
+ <h2>Meet één referentierol met de hengel</h2>
+ <label for="newName">Artikelnaam en artikelnummer</label>
+ <input id="newName" placeholder="Bijv. Coral Brush 5727 | 643119">
+ <div class="grid">
+  <div><label for="calD">Buitendiameter rol (cm)</label><input id="calD" type="number" step="0.1" inputmode="decimal" placeholder="Bijv. 23"></div>
+  <div><label for="calCore">Buitendiameter koker (cm)</label><input id="calCore" type="number" step="0.1" inputmode="decimal" placeholder="Bijv. 13"></div>
+ </div>
+ <label for="calLength">Werkelijke lengte met hengel (m)</label>
+ <input id="calLength" type="number" step="0.01" inputmode="decimal" placeholder="Bijv. 4,22">
+ <button id="saveArticle">Artikel en kalibratie opslaan</button>
+ <button class="secondary" id="cancelCal">Annuleren</button>
+ <p class="hint">Gebruik alleen een echte hengelmeting. De app rekent hiermee de effectieve windingdikte van dit artikel uit.</p>
+</section>
+
+<section class="card">
+ <span class="tag">2. Nieuwe rol meten</span>
+ <h2>Vul de diameters van de rol in</h2>
+ <div class="grid">
+  <div><label for="rollD">Buitendiameter rol (cm)</label><input id="rollD" type="number" step="0.1" inputmode="decimal" placeholder="Bijv. 34"></div>
+  <div><label for="rollCore">Buitendiameter koker (cm)</label><input id="rollCore" type="number" step="0.1" inputmode="decimal" placeholder="Bijv. 13"></div>
+ </div>
+ <button id="calculate">Bereken resterende meters</button>
+ <div id="result" aria-live="polite" class="status">Kies een artikel en vul de diameters in.</div>
+</section>
+
+<section class="card">
+ <span class="tag">3. Artikelen en kalibraties</span>
+ <h2>Opgeslagen artikelen</h2>
+ <div id="articleList"></div>
+ <div class="actions">
+  <button class="secondary" id="exportBtn">Download back-up (CSV)</button>
+  <button class="light" id="exportJsonBtn">Back-upbestand (JSON)</button>
+ </div>
+ <label for="importFile">Back-up terugzetten</label>
+ <input id="importFile" type="file" accept=".json,application/json">
+ <p class="hint">Bewaar regelmatig een back-up. Gegevens worden lokaal op dit apparaat in deze browser opgeslagen.</p>
+</section>
+
+<div class="status warn"><strong>Let op:</strong> de berekening is een schatting op basis van de kalibratie van exact hetzelfde artikel. Controleer nieuwe artikelsoorten eerst met de hengel. Fotoherkenning van diameters is nog niet automatisch beschikbaar.</div>
+</main>
+<footer>Coral Meter rekent met de annulaire doorsnede van de opgerolde rol. De werkelijke uitkomst kan afwijken door indrukking, lucht tussen de windingen, spanning en variatie in het materiaal.</footer>
+<script>
+const KEY='coral_meter_articles_v1';
+const seed=[
+ {id:'643109',name:'Coral Brush 5723',articleNo:'643109',D:29,core:13,length:8.57,thickness:null,seed:true},
+ {id:'643119',name:'Coral Brush 5727',articleNo:'643119',D:23,core:13,length:4.22,thickness:null,seed:true},
+ {id:'9244',name:'Coral duo 9244',articleNo:'9244',D:34,core:13,length:11.02,thickness:null,seed:true}
+];
+let articles=[];
+const $=id=>document.getElementById(id);
+function num(id){return Number(String($(id).value).replace(',','.'))}
+function effectiveThickness(D,d,L){
+ const annulus=Math.PI/4*(D*D-d*d);
+ return annulus/(L*100)*10;
+}
+function estimatedLength(D,d,t){
+ const annulus=Math.PI/4*(D*D-d*d);
+ return annulus/(t/10)/100;
+}
+function load(){
+ try{const saved=localStorage.getItem(KEY);articles=saved?JSON.parse(saved):seed.map(x=>({...x,thickness:effectiveThickness(x.D,x.core,x.length)}));}
+ catch(e){articles=seed.map(x=>({...x,thickness:effectiveThickness(x.D,x.core,x.length)}));}
+ persist(false);render();
+}
+function persist(write=true){if(write)localStorage.setItem(KEY,JSON.stringify(articles));}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function render(){
+ const sel=$('article'),old=sel.value;
+ sel.innerHTML=articles.length?articles.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}${a.articleNo?' | '+esc(a.articleNo):''}</option>`).join(''):'<option value="">Nog geen artikelen gekalibreerd</option>';
+ if(articles.some(a=>a.id===old))sel.value=old;
+ updateInfo();
+ if(!articles.length){$('articleList').innerHTML='<p class="hint">Nog geen artikelen. Voeg eerst een artikel met een hengelmeting toe.</p>';$('calculate').disabled=true;}
+ else {$('calculate').disabled=false; $('articleList').innerHTML='<div style="overflow-x:auto"><table><tr><th>Artikel</th><th>Lengte referentie</th><th>Ø rol</th><th>Ø koker</th><th>Dikte</th><th></th></tr>'+articles.map(a=>`<tr><td><strong>${esc(a.name)}</strong><br>${esc(a.articleNo||'')}</td><td>${a.length.toFixed(2).replace('.',',')} m</td><td>${a.D} cm</td><td>${a.core} cm</td><td>${a.thickness.toFixed(2).replace('.',',')} mm</td><td><button class="light" style="width:auto;padding:7px;font-size:12px;margin:0" onclick="removeArticle('${esc(a.id)}')">Wis</button></td></tr>`).join('')+'</table></div>';}
+}
+function updateInfo(){
+ const a=articles.find(x=>x.id===$('article').value);
+ $('articleInfo').innerHTML=a?`Geselecteerd: <strong>${esc(a.name)}</strong><br>Artikelnummer: ${esc(a.articleNo||'niet ingevuld')}<br>Eigen effectieve windingdikte: <strong>${a.thickness.toFixed(2).replace('.',',')} mm</strong><br>Kalibratie gebaseerd op ${a.length.toFixed(2).replace('.',',')} meter.`:'Er is nog geen artikel gekalibreerd. Voeg eerst een artikel toe.';
+}
+$('article').addEventListener('change',()=>{updateInfo();$('result').textContent='Vul de diameters in van een rol van dit artikel.';});
+$('newArticleBtn').onclick=()=>{$('calCard').classList.remove('hidden');$('newName').focus();};
+$('cancelCal').onclick=()=>{$('calCard').classList.add('hidden');};
+$('saveArticle').onclick=()=>{
+ const name=$('newName').value.trim(),D=num('calD'),d=num('calCore'),L=num('calLength');
+ if(!name){alert('Vul de artikelnaam en het artikelnummer in.');return;}
+ if(!(D>d&&d>0&&L>0)){alert('Controleer de diameters en vul de echte hengellengte in.');return;}
+ const id=name.toLocaleLowerCase('nl-NL').replace(/\s+/g,' ').trim();
+ if(articles.some(a=>a.id===id)){alert('Dit artikel bestaat al. Kies het bestaande artikel of controleer de artikelnaam.');return;}
+ const a={id,name,articleNo:(name.match(/\b\d{4,}\b/g)||[]).slice(-1)[0]||'',D,core:d,length:L,thickness:effectiveThickness(D,d,L)};
+ articles.push(a);persist();render();$('article').value=id;updateInfo();$('calCard').classList.add('hidden');
+ $('newName').value=$('calD').value=$('calCore').value=$('calLength').value='';
+ $('result').innerHTML=`Kalibratie opgeslagen voor <strong>${esc(name)}</strong>. Effectieve windingdikte: <strong>${a.thickness.toFixed(2).replace('.',',')} mm</strong>.`;
+};
+$('calculate').onclick=()=>{
+ const a=articles.find(x=>x.id===$('article').value),D=num('rollD'),d=num('rollCore');
+ if(!a){$('result').textContent='Kies eerst een gekalibreerd artikel.';return;}
+ if(!(D>d&&d>0)){$('result').textContent='De buitendiameter van de rol moet groter zijn dan de kokerdiameter.';return;}
+ const L=estimatedLength(D,d,a.thickness);
+ $('result').innerHTML=`Schatting voor <strong>${esc(a.name)}</strong><br><div class="result">${L.toFixed(2).replace('.',',')} meter</div><span class="small">Gebruikte eigen kalibratie: ${a.thickness.toFixed(2).replace('.',',')} mm. Artikelnummer: ${esc(a.articleNo||'niet ingevuld')}.</span><br><span class="small">Controleer de uitkomst met de hengel totdat de nauwkeurigheid voor dit artikel is bevestigd.</span>`;
+};
+function removeArticle(id){const a=articles.find(x=>x.id===id);if(!a)return;if(confirm('Artikel '+a.name+' en de bijbehorende kalibratie wissen?')){articles=articles.filter(x=>x.id!==id);persist();render();$('result').textContent='Artikel verwijderd.';}}
+$('exportBtn').onclick=()=>{
+ const lines=[['Artikel','Artikelnummer','Referentielengte_m','Diameter_rol_cm','Diameter_koker_cm','Effectieve_dikte_mm'].join(';'),...articles.map(a=>[a.name,a.articleNo,a.length,a.D,a.core,a.thickness].join(';'))];
+ download('coral-meter-backup.csv',lines.join('\n'),'text/csv;charset=utf-8');
+};
+$('exportJsonBtn').onclick=()=>download('coral-meter-backup.json',JSON.stringify(articles,null,2),'application/json');
+function download(name,data,type){const u=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+$('importFile').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const data=JSON.parse(await f.text());if(!Array.isArray(data)||data.some(a=>!a.name||!(a.D>a.core)||!(a.length>0)||!(a.thickness>0)))throw Error();
+ if(confirm('Back-up importeren? De huidige artikelen worden vervangen.')){articles=data;persist();render();$('result').textContent='Back-up teruggezet.';}
+ }catch(err){alert('Dit back-upbestand is ongeldig.');}e.target.value='';
+};
+load();
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script>
+</body></html>

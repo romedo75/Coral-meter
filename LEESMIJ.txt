@@ -1,0 +1,14 @@
+CORAL METER PWA
+
+Dit pakket bevat een installeerbare webapp.
+
+BELANGRIJK
+Een PWA kan alleen als app-tegel worden geïnstalleerd vanaf een HTTPS-webadres (of localhost).
+Een lokaal content://- of file://-bestand is daarvoor niet voldoende.
+
+Publiceer de inhoud van deze map op een HTTPS-hostingdienst. Open daarna de HTTPS-link in Chrome op de Samsung.
+Kies Chrome-menu > App installeren of Toevoegen aan startscherm.
+
+GEGEVENS
+De app bewaart kalibraties lokaal in de browser. Maak in de huidige app eerst een JSON-back-up via
+'Back-upbestand (JSON)'. Na openen van de gehoste versie kun je die terugzetten via 'Back-up terugzetten'.
