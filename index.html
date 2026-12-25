@@ -50,9 +50,17 @@ footer{max-width:760px;margin:0 auto;padding:0 16px 24px;color:var(--muted);font
 <section class="card hidden" id="calCard">
  <span class="tag">Nieuwe artikelkalibratie</span>
  <h2>Meet één referentierol met de hengel</h2>
- <label for="labelPhoto">Foto van het etiket</label>
- <input id="labelPhoto" type="file" accept="image/*">
- <img id="labelPreview" class="hidden" alt="Voorbeeld etiket" style="display:none;max-width:100%;max-height:260px;object-fit:contain;border-radius:10px;margin-top:8px">
+ <label>Foto van het etiket</label>
+<div class="grid">
+<button type="button" class="light" id="cameraBtn">Camera</button>
+<button type="button" class="light" id="galleryBtn">Galerij</button>
+<button type="button" class="light" id="fileBtn">Bestand kiezen</button>
+</div>
+<input id="cameraPhoto" type="file" accept="image/*" capture="environment" style="display:none">
+<input id="galleryPhoto" type="file" accept="image/*" style="display:none">
+<input id="filePhoto" type="file" style="display:none">
+
+ 
  <button type="button" class="light" id="readLabel">Lees gedrukt etiket</button>
  <div id="ocrStatus" class="hint">Maak een duidelijke foto. Controleer alle herkende gegevens voordat je opslaat.</div>
  <label for="ocrText">Herkende tekst (controleer deze)</label>
@@ -173,18 +181,32 @@ $('importFile').onchange=async e=>{
  if(confirm('Back-up importeren? De huidige artikelen worden vervangen.')){articles=data;persist();render();$('result').textContent='Back-up teruggezet.';}
  }catch(err){alert('Dit back-upbestand is ongeldig.');}e.target.value='';
 };
-
 let labelImageUrl = null;
-$('labelPhoto').addEventListener('change', () => {
- const file=$('labelPhoto').files[0];
- if(!file)return;
- if(labelImageUrl)URL.revokeObjectURL(labelImageUrl);
- labelImageUrl=URL.createObjectURL(file);
- $('labelPreview').src=labelImageUrl;
- $('labelPreview').style.display='block';
- $('labelPreview').classList.remove('hidden');
- $('ocrStatus').textContent='Foto geladen. Druk op “Lees gedrukt etiket”.';
-});
+let selectedLabelFile = null;
+
+function useLabelInput(inputId) {
+ const input = $(inputId);
+ input.addEventListener('change', () => {
+  const file = input.files[0];
+  if (!file) return;
+  selectedLabelFile = file;
+  if (labelImageUrl) URL.revokeObjectURL(labelImageUrl);
+  labelImageUrl = URL.createObjectURL(file);
+  $('labelPreview').src = labelImageUrl;
+  $('labelPreview').style.display = 'block';
+  $('labelPreview').classList.remove('hidden');
+  $('ocrStatus').textContent = 'Foto geladen. Druk op Lees gedrukt etiket.';
+ });
+}
+
+$('cameraBtn').onclick = () => $('cameraPhoto').click();
+$('galleryBtn').onclick = () => $('galleryPhoto').click();
+$('fileBtn').onclick = () => $('filePhoto').click();
+
+useLabelInput('cameraPhoto');
+useLabelInput('galleryPhoto');
+useLabelInput('filePhoto');
+
 function cleanOcrImage(file){
  return new Promise((resolve,reject)=>{
   const img=new Image(),url=URL.createObjectURL(file);
