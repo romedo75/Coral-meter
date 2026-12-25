@@ -223,7 +223,7 @@ function cleanOcrImage(file){
  });
 }
 $('readLabel').onclick=async()=>{
- const file=$('labelPhoto').files[0];
+const file=selectedLabelFile;
  if(!file){alert('Maak eerst een foto of kies een foto van het etiket.');return;}
  if(!window.Tesseract){$('ocrStatus').textContent='De tekstherkenning is niet geladen. Controleer de internetverbinding en vernieuw de pagina.';return;}
  $('readLabel').disabled=true;$('ocrStatus').textContent='Foto wordt verbeterd en het etiket wordt gelezen. Dit kan even duren...';
